@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Coding interview player</title>
+<meta name="claude:search" content="Step-by-step animated player for 94 coding interview problems: the Blind 75 plus original problems shaped like an online coding screen. Problems marked M are the ones to do first, with a filter and done marks. Pick a problem, then play, pause or step through arrays, linked lists, trees, grids and graphs moving on real numbers, with a memory hook and Python code. Algorithm visualizer, LeetCode and NeetCode study aid.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#14181d);--panel:light-dark(#ffffff,#1b2026);--ink:light-dark(#14161a,#f1f3f5);--soft:light-dark(#525b67,#a9b3bf);--edge:light-dark(#d5dae1,#343c46);--go:light-dark(#1b8a55,#2fae72);--onbg:light-dark(#14161a,#ffd23f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #4b86d6;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+.pick{display:flex;gap:8px;align-items:center;margin-bottom:12px}.pick b{font-size:20px;color:var(--onbg);margin-right:auto;white-space:nowrap}
+.pick select{height:44px;border:0;border-radius:8px;background:var(--panel);padding:0 10px;font-size:16px;flex:0 1 420px}
+.card{background:var(--panel);border-radius:14px;overflow:hidden}
+.top{padding:18px 20px 6px}h1{font-size:clamp(24px,4.4vw,34px);line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}.top p{margin:0;color:var(--soft)}
+.hook{margin-top:8px!important;color:var(--ink)!important;font-weight:600}
+canvas{display:block;width:100%;max-width:720px;margin:0 auto}
+#cap{background:#14161a;color:#fff;padding:14px 20px;min-height:78px;font-size:18px;line-height:1.4;font-weight:550;display:flex;align-items:center}#cap.end{background:#1b7f4e}
+.ctl{display:flex;gap:8px;align-items:center;padding:12px 16px;flex-wrap:wrap}
+.ctl button{height:44px;min-width:44px;padding:0 14px;border:1px solid var(--edge);background:none;border-radius:8px;cursor:pointer;font-weight:600}.ctl #play{background:var(--go);border-color:var(--go);color:#fff;min-width:88px}
+.ctl input{flex:1 1 140px;height:44px;accent-color:var(--go)}#n{font-variant-numeric:tabular-nums;color:var(--soft);min-width:56px;text-align:right}
+details{border-top:1px solid var(--edge);padding:12px 20px}summary{cursor:pointer;font-weight:600;min-height:32px}pre{overflow-x:auto;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.nav button{min-height:44px;border:0;background:none;color:var(--onbg);font-weight:650;cursor:pointer;text-align:left;padding:8px 0}.nav button:last-child{text-align:right}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px;color:var(--onbg);font-weight:600}.bar button{min-height:44px;border:2px solid var(--onbg);border-radius:8px;background:none;padding:0 14px;cursor:pointer;font-weight:650;color:var(--onbg)}.bar button[aria-pressed=true]{background:var(--onbg);color:var(--bg)}
+#m{display:inline-flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px;font-weight:650;color:var(--ink)}#m b{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;background:#0a5fd6;color:#fff}#m[hidden]{display:none}
+.ctl #done[aria-pressed=true]{background:var(--go);border-color:var(--go);color:#fff}
+@media(max-width:520px){.pick{flex-wrap:wrap}.pick select{flex:1 1 100%}}
+</style>
+<main><div class="pick"><b>Interview player</b><select id="pick" aria-label="Problem"></select></div>
+<div class="bar"><button id="only" aria-pressed="false">Show only M</button><span id="count"></span></div>
+<div class="card"><div class="top"><p id="m" hidden><b>M</b>Do this one first</p><h1 id="t">Loading problems</h1><p id="ask"></p><p class="hook" id="hook"></p></div>
+<canvas id="c" role="img" aria-label="Step-by-step picture"></canvas><div id="cap" aria-live="polite"></div>
+<div class="ctl"><button id="back" aria-label="Previous step">Back</button><button id="play">Pause</button><button id="next" aria-label="Next step">Next</button><input id="seek" type="range" min="0" value="0" aria-label="Step"><span id="n"></span><button id="done" aria-pressed="false">Mark done</button></div>
+<details id="d"><summary>Python solution</summary><pre id="code"></pre><p id="cost"></p><p id="lc"></p></details></div>
+<div class="nav"><button id="pp"></button><button id="np"></button></div></main>
+<script src="draw.js"></script>
+<script src="frames.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let S=[],k=0,i=0,L=[],H=0,playing=!still,t0=0,timer=0,raf=0,only=false,D=new Set();
+try{D=new Set(JSON.parse(localStorage.getItem('b75-done')||'[]'))}catch(e){}
+const shown=()=>S.map((p,n)=>n).filter(n=>!only||S[n].m),step=d=>{const a=shown(),q=a.filter(n=>d<0?n<k:n>k);return d<0?q.at(-1):q[0]};
+function list(){const P=$('pick');P.textContent='';let cat='',grp;for(const n of shown()){const p=S[n];if(p.cat!==cat){cat=p.cat;grp=document.createElement('optgroup');grp.label=cat;P.append(grp)}const o=document.createElement('option');o.value=n;o.textContent=(D.has(p.slug)?'✓ ':'')+(p.m?'M · ':'')+p.title;grp.append(o)}P.value=k;const M=S.filter(p=>p.m);$('count').textContent=`${M.filter(p=>D.has(p.slug)).length} of ${M.length} M problems done`;$('only').textContent=only?'Show all':'Show only M';$('only').setAttribute('aria-pressed',only);const y=D.has(S[k].slug);$('done').textContent=y?'✓ Done':'Mark done';$('done').setAttribute('aria-pressed',y);const a=step(-1),b=step(1);$('pp').textContent=a===undefined?'':'← '+S[a].title;$('np').textContent=b===undefined?'':S[b].title+' →'}
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+function draw(t){const C=Draw.theme(dark()?'dark':'light'),s=c.width/640;g.setTransform(s,0,0,s,0,0);g.fillStyle=C.bg;g.fillRect(0,0,640,H);Draw.paint(g,Draw.between(i?L[i-1].P:null,L[i].P,t,S[k].frames[i].fly))}
+function size(){const p=S[k];Draw.theme(dark()?'dark':'light');L=p.frames.map(f=>Draw.layout(f));H=Math.ceil(Math.max(...L.map(l=>l.h)));const w=Math.min(720,c.parentNode.clientWidth),d=Math.min(3,devicePixelRatio||1);c.width=Math.round(w*d);c.height=Math.round(w*d*H/640);c.style.aspectRatio=640/H;draw(1)}
+function go(n,move){clearTimeout(timer);cancelAnimationFrame(raf);i=n;const F=S[k].frames,last=i===F.length-1;$('cap').textContent=F[i].c;$('cap').className=last?'end':'';$('n').textContent=`${i+1} / ${F.length}`;$('seek').value=i;$('back').disabled=!i;$('next').disabled=last;
+ t0=performance.now();const tick=now=>{const t=move&&!still?Math.min(1,(now-t0)/450):1;draw(t);if(t<1)raf=requestAnimationFrame(tick)};tick(t0);
+ if(playing){if(last){playing=false}else timer=setTimeout(()=>go(i+1,true),1400+F[i].c.length*45)}$('play').textContent=playing?'Pause':last?'Replay':'Play'}
+function open(n,auto){k=n;const p=S[k];if(only&&!p.m)only=false;$('m').hidden=!p.m;list();const lc=$('lc');lc.textContent='';if(!p.own||p.sim){const a=document.createElement('a');a.href='https://leetcode.com/problems/'+(p.own?p.sim[1]:p.slug)+'/';a.target='_blank';a.rel='noopener';a.style.color='inherit';a.textContent=p.own?'Similar on LeetCode: '+p.sim[0]:'Practice on LeetCode';lc.append(a)}$('t').textContent=p.title;$('ask').textContent=p.ask;$('hook').textContent=p.hook;$('code').textContent=p.code;$('cost').textContent=`${p.diff}. ${p.cost}`;$('seek').max=p.frames.length-1;c.setAttribute('aria-label',`${p.title}, step-by-step picture`);
+ playing=auto&&!still;i=0;size();go(0,false);try{localStorage.setItem('b75',p.slug)}catch(e){}if(location.hash.slice(1)!==p.slug)history.replaceState(null,'','#'+p.slug)}
+$('pick').onchange=e=>open(+e.target.value,true);$('pp').onclick=()=>{const n=step(-1);if(n!==undefined)open(n,true)};$('np').onclick=()=>{const n=step(1);if(n!==undefined)open(n,true)};
+$('only').onclick=()=>{only=!only;if(only&&!S[k].m)open(shown()[0],true);else list()};
+$('done').onclick=()=>{const q=S[k].slug;D.has(q)?D.delete(q):D.add(q);try{localStorage.setItem('b75-done',JSON.stringify([...D]))}catch(e){}list()};
+$('back').onclick=()=>{playing=false;if(i)go(i-1,false)};$('next').onclick=()=>{playing=false;if(i<L.length-1)go(i+1,true)};
+$('play').onclick=()=>{if(playing){playing=false;clearTimeout(timer);$('play').textContent='Play'}else{playing=true;go(i===L.length-1?0:i+1,true)}};
+$('seek').oninput=e=>{playing=false;go(+e.target.value,false)};
+addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON|SUMMARY/.test(e.target.tagName))return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('back').click();if(e.key===' '){e.preventDefault();$('play').click()}});
+addEventListener('hashchange',()=>{const n=S.findIndex(p=>p.slug===location.hash.slice(1));if(n>=0&&n!==k)open(n,true)});
+const themeWatch=new MutationObserver(()=>S.length&&size());themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>S.length&&size());
+let lastW=0;const ro=new ResizeObserver(()=>{const w=c.parentNode.clientWidth;if(S.length&&w!==lastW){lastW=w;size()}});ro.observe(c.parentNode);
+Promise.resolve(FRAMES).then(d=>{S=d;
+ let s=location.hash.slice(1);if(!s)try{s=localStorage.getItem('b75')}catch(e){}open(Math.max(0,S.findIndex(p=>p.slug===s)),true)}).catch(()=>{$('t').textContent='The problems could not load. Reload the page to try again.'});
+}
+</script></body></html>
